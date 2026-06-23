@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menú Digital Demo</title>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --surface: #f8f9fa;
+            --text: #1a1a1a;
+            --text-muted: #666666;
+            --primary: #000000;
+            --accent: #25d366; /* Verde WhatsApp */
+            --border: #e5e5e5;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding-bottom: 100px; /* Espacio para el carrito flotante */
+        }
+
+        header {
+            padding: 24px 16px;
+            border-bottom: 1px solid var(--border);
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.05em;
+            text-transform: uppercase;
+        }
+
+        header p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        .product-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .product-info h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .product-info p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .product-price {
+            font-weight: 700;
+            margin-top: 8px;
+            font-size: 1.05rem;
+        }
+
+        .actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-add {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.875rem;
+        }
+
+        .counter-controls {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 4px;
+        }
+
+        .counter-controls.active {
+            display: flex;
+        }
+
+        .btn-qty {
+            background: var(--surface);
+            border: none;
+            width: 28px;
+            height: 28px;
+            font-weight: 700;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .qty-val {
+            font-weight: 600;
+            min-width: 16px;
+            text-align: center;
+        }
+
+        /* Barra de acción masiva inferior */
+        .cart-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg);
+            border-top: 1px solid var(--border);
+            padding: 16px;
+            display: none;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .cart-bar.active {
+            display: flex;
+        }
+
+        .btn-whatsapp {
+            background: var(--accent);
+            color: white;
+            border: none;
+            width: 100%;
+            max-width: 568px;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(37, 211, 102, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1 id="shop-name">Pizzería Demo</h1>
+        <p>Selecciona tus productos y envía el pedido</p>
+    </header>
+
+    <div class="container">
+        <div class="products-grid" id="products-container"></div>
+    </div>
+    
+    <div class="container" id="customer-data-section" style="display: none; margin-top: 24px; border-top: 1px dashed var(--border); padding-top: 24px;">
+    <h2 style="font-size: 1.2rem; margin-bottom: 16px; text-transform: uppercase; letter-spacing: -0.03em;">Datos del Pedido</h2>
+    
+    <div style="margin-bottom: 12px;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px;">Tu Nombre *</label>
+        <input type="text" id="cust-name" placeholder="Ej. Benito Martinez" style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem;">
+    </div>
+
+    <div style="margin-bottom: 12px;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px;">Cédula de Identidad *</label>
+        <input type="text" id="cust-id" placeholder="Ej. 27123456" style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem;">
+    </div>
+
+    <div style="margin-bottom: 12px;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px;">Tipo de Servicio *</label>
+        <select id="cust-type" onchange="adaptarCampos()" style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; background: var(--surface);">
+            <option value="Mesa">Consumo en Mesa</option>
+            <option value="Delivery">Delivery</option>
+            <option value="Retiro">Retiro en Local (Pick-up)</option>
+        </select>
+    </div>
+
+    <div id="dinamic-field" style="margin-bottom: 12px;">
+        <label id="dinamic-label" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px;">Número de Mesa *</label>
+        <input type="text" id="cust-detail" placeholder="Ej. Mesa 4" style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem;">
+    </div>
+</div>
+
+    <div class="cart-bar" id="cart-bar">
+        <button class="btn-whatsapp" onclick="enviarPedido()">
+            <span>Verificar Pedido (WA)</span>
+            <span id="cart-total">$0.00</span>
+        </button>
+    </div>
+
+    <script>
+        // Configuración básica del comercio
+        const TELEFONO_COMERCIO = "584241234567"; // Código de país (58) + número sin el 0
+
+        // Datos crudos de los productos (Estructura mínima en memoria)
+        const productos = [
+            { id: 1, nombre: "Pizza Margarita", precio: 10.00, desc: "Salsa de tomate, mozzarella, albahaca." },
+            { id: 2, nombre: "Pizza Pepperoni", precio: 12.50, desc: "Mozzarella y cantidad masiva de pepperoni." },
+            { id: 3, nombre: "Hamburguesa Smash", precio: 8.00, desc: "150g carne premium, queso cheddar, pan de papa." },
+            { id: 4, nombre: "Refresco 1.5L", precio: 2.50, desc: "Coca-Cola o Pepsi según disponibilidad." }
+        ];
+
+        // Estado del carrito en tiempo de ejecución
+        let carrito = {};
+
+        // Renderizado eficiente en el DOM
+        function inicializarCatalogo() {
+            const container = document.getElementById('products-container');
+            container.innerHTML = productos.map(p => `
+                <div class="product-card">
+                    <div class="product-info">
+                        <h3>${p.nombre}</h3>
+                        <p>${p.desc}</p>
+                        <div class="product-price">$${p.precio.toFixed(2)}</div>
+                    </div>
+                    <div class="actions">
+                        <button class="btn-add" id="btn-add-${p.id}" onclick="cambiarCantidad(${p.id}, 1)">Añadir</button>
+                        <div class="counter-controls" id="controls-${p.id}">
+                            <button class="btn-qty" onclick="cambiarCantidad(${p.id}, -1)">-</button>
+                            <span class="qty-val" id="qty-${p.id}">0</span>
+                            <button class="btn-qty" onclick="cambiarCantidad(${p.id}, 1)">+</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Lógica de manipulación del carrito en JS Puro
+        function cambiarCantidad(id, cambio) {
+            if (!carrito[id]) carrito[id] = 0;
+            carrito[id] += cambio;
+
+            if (carrito[id] <= 0) {
+                delete carrito[id];
+                document.getElementById(`btn-add-${id}`).style.display = 'block';
+                document.getElementById(`controls-${id}`).classList.remove('active');
+            } else {
+                document.getElementById(`btn-add-${id}`).style.display = 'none';
+                document.getElementById(`controls-${id}`).classList.add('active');
+                document.getElementById(`qty-${id}`).innerText = carrito[id];
+            }
+            actualizarBarraCarrito();
+        }
+
+        // Cambia el comportamiento visual según el tipo de servicio seleccionado
+function adaptarCampos() {
+    const type = document.getElementById('cust-type').value;
+    const label = document.getElementById('dinamic-label');
+    const input = document.getElementById('cust-detail');
+
+    if (type === 'Mesa') {
+        label.innerText = 'Número de Mesa *';
+        input.placeholder = 'Ej. Mesa 4';
+        input.style.display = 'block';
+        label.style.display = 'block';
+    } else if (type === 'Delivery') {
+        label.innerText = 'Dirección de Envío *';
+        input.placeholder = 'Ej. Av. 19 de Abril, Res. Las Lomas, Apto 3B';
+        input.style.display = 'block';
+        label.style.display = 'block';
+    } else {
+        // Para Retiro en local no es estrictamente necesario el campo dinámico
+        input.style.display = 'none';
+        label.style.display = 'none';
+    }
+}
+
+            // Modifica esta función para mostrar/ocultar el formulario de datos
+    function actualizarBarraCarrito() {
+        const cartBar = document.getElementById('cart-bar');
+        const dataSection = document.getElementById('customer-data-section');
+        const totalElement = document.getElementById('cart-total');
+        
+        let total = 0;
+        let itemsTotales = 0;
+
+        for (const id in carrito) {
+            const producto = productos.find(p => p.id == id);
+            total += producto.precio * carrito[id];
+            itemsTotales += carrito[id];
+        }
+
+        if (itemsTotales > 0) {
+            cartBar.classList.add('active');
+            dataSection.style.display = 'block'; // Muestra el formulario si hay productos
+            totalElement.innerText = `$${total.toFixed(2)}`;
+        } else {
+            cartBar.classList.remove('active');
+            dataSection.style.display = 'none';  // Lo oculta si el carrito queda vacío
+        }
+    }
+
+            // Nueva función de envío con validación cruda en el Frontend
+    function enviarPedido() {
+    const nombre = document.getElementById('cust-name').value.trim();
+    const cedula = document.getElementById('cust-id').value.trim(); // Captura de Cédula
+    const tipoServicio = document.getElementById('cust-type').value;
+    const detalle = document.getElementById('cust-detail').value.trim();
+
+    // Validación estricta en Frontend
+    if (!nombre) {
+        alert("Por favor, ingresa tu nombre para procesar el pedido.");
+        document.getElementById('cust-name').focus();
+        return;
+    }
+    if (!cedula) {
+        alert("Por favor, ingresa tu número de cédula para la facturación/pago móvil.");
+        document.getElementById('cust-id').focus();
+        return;
+    }
+    if (tipoServicio !== 'Retiro' && !detalle) {
+        alert(tipoServicio === 'Mesa' ? "Por favor, ingresa el número de mesa." : "Por favor, ingresa la dirección de envío.");
+        document.getElementById('cust-detail').focus();
+        return;
+    }
+
+    // Estructuración del mensaje para WhatsApp
+    let textoMensaje = `*NUEVO PEDIDO DESDE EL CATÁLOGO WEB*\n`;
+    textoMensaje += `--------------------------------------\n`;
+    textoMensaje += `*Cliente:* ${nombre}\n`;
+    textoMensaje += `*Cédula:* ${cedula}\n`; // Inclusión en el reporte
+    textoMensaje += `*Servicio:* ${tipoServicio}\n`;
+    if (tipoServicio !== 'Retiro') {
+        textoMensaje += `*Detalle:* ${detalle}\n`;
+    }
+    textoMensaje += `--------------------------------------\n\n`;
+    
+    let total = 0;
+    for (const id in carrito) {
+        const producto = productos.find(p => p.id == id);
+        const subtotal = producto.precio * carrito[id];
+        total += subtotal;
+        textoMensaje += `• *${carrito[id]}x* ${producto.nombre} (~$${producto.precio.toFixed(2)}~) → *$${subtotal.toFixed(2)}*\n`;
+    }
+
+    textoMensaje += `\n--------------------------------------\n`;
+    textoMensaje += `*TOTAL A PAGAR: $${total.toFixed(2)}*\n\n`;
+    textoMensaje += `_Por favor, confírmeme la recepción para proceder con el pago._`;
+
+    // Codificación y redirección nativa
+    const mensajeCodificado = encodeURIComponent(textoMensaje);
+    window.open(`https://wa.me/${584120688692}?text=${mensajeCodificado}`, '_blank');
+}
+
+        // Ejecución inmediata al cargar
+        inicializarCatalogo();
+    </script>
+</body>
+</html>
